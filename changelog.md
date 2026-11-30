@@ -1,6 +1,13 @@
 # Changelog — Sposta-SessioniClaude
 
-**Versione corrente:** 1.11 — 2026-11-26 10:10 (Europe/Rome)
+**Versione corrente:** 1.12 — 2026-11-30 13:00 (Europe/Rome)
+
+## v1.12 — 2026-11-30 13:00
+- **Correzione: errore all'avvio** "Operazione di indicizzazione non riuscita. Il valore dell'indice della matrice è null" (riga 877). Causa: una scheda senza il campo `cliSessionId`: l'app lo toglie a sessioni appena create o riprese e tiene solo `lastAssistantCliSessionId` / `priorCliSessionIds` (trovata sul PC di casa: una sessione del 28/11 dell'account con 57 schede). Lo script usava `cliSessionId` come identificativo della sessione: risultava vuoto e la tabella degli identificativi non accetta chiavi vuote, quindi la finestra si fermava all'apertura.
+- Prima: `Id = cliSessionId`. Ora: nuova funzione `Get-IdScheda`, che prende in ordine `cliSessionId`, `lastAssistantCliSessionId`, l'ultimo di `priorCliSessionIds`, `sessionId`, il nome del file; l'identificativo non è mai vuoto. Le sessioni con `cliSessionId` (quasi tutte) hanno lo stesso identificativo di prima.
+- Osservato (non cambia lo script): l'app ora tiene anche un file `archived-sessions.idx` per organizzazione con l'elenco delle schede archiviate. Sul PC di casa coincide con `isArchived` delle schede (33 su 33 e 25 su 25), anche dopo le archiviazioni fatte dallo script: l'app sembra ricostruirlo dalle schede. Da ricontrollare se un'archiviazione fatta dallo script non comparisse nell'app.
+- **Verificato (2026-11-30):** parser PowerShell 0 errori; `Get-Schede` provata in sola lettura sulle schede vere dei due account: 57 e 68 schede, 0 identificativi vuoti, tutti distinti. **Non provato:** l'avvio della finestra (non lanciabile da una sessione Claude).
+- **Rollback:** copiare in questa cartella `storico/Sposta-SessioniClaude_v1.11_2026-11-26_1006.ps1` (che però si ferma con l'errore finché esiste una scheda senza `cliSessionId`).
 
 ## v1.11 — 2026-11-26 10:06
 - **Modalità predefinita: Copia.** Prima: all'apertura della finestra era selezionato **Sposta** e da riga di comando `-Modalita` valeva `Sposta`. Ora: **Copia (in entrambi)** è già selezionata e `-Modalita` vale `Copia` se non indicato. Perché: chi alterna gli account vuole la sessione in entrambi (decisione S3, richiesta dell'utente 2026-11-26). **Sposta** resta disponibile (opzione nella finestra, `-Modalita Sposta`).

@@ -74,6 +74,7 @@ powershell -ExecutionPolicy Bypass -File $t -Ripristina ".\registri\sposta_<data
 | Messaggio o sintomo | Causa | Cosa fare |
 |---|---|---|
 | "Cartella claude-code-sessions dell'app desktop non trovata" | app non installata o percorso diverso | verifica `%LOCALAPPDATA%\Claude-Data` e `%APPDATA%\Claude` |
+| "Operazione di indicizzazione non riuscita. Il valore dell'indice della matrice è null" all'avvio | versione 1.11 o precedente e una sessione la cui scheda non ha `cliSessionId` | usa la versione 1.12 o successiva |
 | "I due lati mostrano lo stesso account" / un solo account | il secondo account non è mai stato aperto nell'app su questo PC | apri l'app una volta con l'altro account, poi **Aggiorna** |
 | "non ha ancora una cartella organizzazione" | account mai aperto fino in fondo | apri l'app con quell'account |
 | gli account si chiamano `account-541e1365` | nessun nome salvato | **Rinomina account...** |
@@ -171,6 +172,7 @@ powershell -ExecutionPolicy Bypass -File $t -Ripristina ".\registri\sposta_<date
 | Message or symptom | Cause | What to do |
 |---|---|---|
 | "Cartella claude-code-sessions dell'app desktop non trovata" (sessions folder not found) | app not installed or different path | check `%LOCALAPPDATA%\Claude-Data` and `%APPDATA%\Claude` |
+| "Index operation failed; the array index evaluated to null" at startup | version 1.11 or earlier and a session whose card has no `cliSessionId` | use version 1.12 or later |
 | "I due lati mostrano lo stesso account" / only one account | the second account was never opened in the app on this PC | open the app once with the other account, then **Aggiorna** (Refresh) |
 | "non ha ancora una cartella organizzazione" (no organization folder yet) | account never fully opened | open the app with that account |
 | accounts are named `account-541e1365` | no saved name | **Rinomina account...** |
@@ -192,6 +194,7 @@ Limits: Windows only; sees only the accounts of the current Windows user; with s
 
 | Data | Prima | Dopo | Perché |
 |---|---|---|---|
+| 2026-11-30 | nessuna voce per l'errore "indice della matrice è null" | aggiunta tra i problemi comuni (IT/EN) | errore all'avvio corretto nella v1.12 |
 | 2026-11-26 | all'avvio era selezionato **Sposta** (e `-Modalita` valeva `Sposta`) | predefinita **Copia** | chi alterna gli account vuole la sessione in entrambi |
 | 2026-11-26 | archiviazione e ultima versione si allineavano premendo due pulsanti | sincronizzazione automatica all'avvio, un solo pulsante **Sincronizza ora**, contatore delle sincronizzazioni, `-NoSincAvvio` | farla a mano non aveva senso; backup/registri con i millisecondi |
 | 2026-11-26 | usando una sessione con un solo account, la scheda dell'altro restava indietro (data, titolo, turni) | pulsante **Sincronizza alla più recente** e `-SincRecenti` | tornando sull'altro account la sessione appariva non aggiornata |

@@ -1,6 +1,13 @@
 ﻿# =============================================================================
-# Sposta-SessioniClaude_v1.11_2026-11-26_1006.ps1
-# Versione: 1.11 - 2026-11-26 10:06 (Europe/Rome)
+# Sposta-SessioniClaude_v1.12_2026-11-30_1300.ps1
+# Versione: 1.12 - 2026-11-30 13:00 (Europe/Rome)
+# v1.12: correzione dell'errore all'avvio "Operazione di indicizzazione non riuscita. Il valore dell'indice della matrice
+#        e' null" (riga 877 della v1.11). Causa: una scheda senza il campo cliSessionId (succede a sessioni appena create
+#        o riprese, l'app lo toglie e tiene solo lastAssistantCliSessionId / priorCliSessionIds): l'identificativo
+#        risultava vuoto e la tabella degli identificativi non accetta chiavi vuote. Ora l'identificativo si ricava in
+#        ordine da cliSessionId, lastAssistantCliSessionId, ultimo di priorCliSessionIds, sessionId, nome del file
+#        (funzione Get-IdScheda): non e' mai vuoto.
+# (v1.11 2026-11-26 10:06: modalita' predefinita Copia)
 # v1.11: la modalita' predefinita e' ora COPIA (la sessione compare in entrambi gli account), sia nella finestra (opzione
 #        "Copia (in entrambi)" gia' selezionata) sia da riga di comando (-Modalita vale "Copia" se non indicato).
 #        "Sposta" resta disponibile: nella finestra scegliendola, da riga di comando con -Modalita Sposta.
@@ -85,12 +92,12 @@
 #   - ogni operazione e' scritta in un registro CSV (delimitatore ';'); -Ripristina <registro> la annulla.
 #
 # Uso (PowerShell, utente corrente, senza admin):
-#   .\Sposta-SessioniClaude_v1.11_2026-11-26_1006.ps1                       # FINESTRA: due pannelli (account per lato), frecce per spostare/copiare
+#   .\Sposta-SessioniClaude_v1.12_2026-11-30_1300.ps1                       # FINESTRA: due pannelli (account per lato), frecce per spostare/copiare
 #   (oppure tasto destro sul file -> Esegui con PowerShell)
-#   .\Sposta-SessioniClaude_v1.11_2026-11-26_1006.ps1 -Da personale -A lavoro
-#   .\Sposta-SessioniClaude_v1.11_2026-11-26_1006.ps1 -Da lavoro -A personale -Modalita Copia -Riavvia
-#   .\Sposta-SessioniClaude_v1.11_2026-11-26_1006.ps1 -Da personale -A lavoro -Sessioni 0c7c0e04-bcde-4f39-acc0-bc4cf6eea68a
-#   .\Sposta-SessioniClaude_v1.11_2026-11-26_1006.ps1 -Ripristina "<cartella tool>\registri\sposta_20261026_1620.csv"
+#   .\Sposta-SessioniClaude_v1.12_2026-11-30_1300.ps1 -Da personale -A lavoro
+#   .\Sposta-SessioniClaude_v1.12_2026-11-30_1300.ps1 -Da lavoro -A personale -Modalita Copia -Riavvia
+#   .\Sposta-SessioniClaude_v1.12_2026-11-30_1300.ps1 -Da personale -A lavoro -Sessioni 0c7c0e04-bcde-4f39-acc0-bc4cf6eea68a
+#   .\Sposta-SessioniClaude_v1.12_2026-11-30_1300.ps1 -Ripristina "<cartella tool>\registri\sposta_20261026_1620.csv"
 #   -Prova  : mostra cosa farebbe senza modificare nulla
 # =============================================================================
 [CmdletBinding()]
@@ -155,7 +162,8 @@ if (-not ($Da -or $A -or $Sessioni.Count -or $Ripristina -or $NoGui -or $SincArc
 # 2026-11-26 v1.8: $Version = "1.8"
 # 2026-11-26 v1.9: $Version = "1.9"
 # 2026-11-26 v1.10: $Version = "1.10"
-$Version = "1.11"
+# 2026-11-26 v1.11: $Version = "1.11"
+$Version = "1.12"
 
 # --- Configurazione (v1.3): UUID account -> etichetta, letta da sposta-config.json accanto allo script ---
 # 2026-10-26 v1.2: etichette scritte nel codice ($Etichette = @{ '<uuid>' = 'personale'; '<uuid>' = 'lavoro' }); sostituite
@@ -212,6 +220,16 @@ function Get-OrgDestinazione($accDir) {
     return $org[0]
 }
 
+# v1.12: identificativo della sessione (transcript) anche quando la scheda non ha cliSessionId
+function Get-IdScheda($j, $f) {
+    if ($j.cliSessionId) { return [string]$j.cliSessionId }
+    if ($j.lastAssistantCliSessionId) { return [string]$j.lastAssistantCliSessionId }
+    $prior = @($j.priorCliSessionIds | Where-Object { $_ })
+    if ($prior.Count) { return [string]$prior[-1] }
+    if ($j.sessionId) { return [string]$j.sessionId }
+    return [IO.Path]::GetFileNameWithoutExtension($f.Name)
+}
+
 function Get-Schede($accDir) {
     foreach ($f in @(Get-ChildItem $accDir.FullName -Recurse -Filter 'local_*.json' -File)) {
         try { $j = Get-Content $f.FullName -Raw -Encoding UTF8 | ConvertFrom-Json } catch { continue }
@@ -222,7 +240,8 @@ function Get-Schede($accDir) {
             UltimaAttivita = $ult
             Cartella      = $j.cwd
             Archiviata    = [bool]$j.isArchived
-            Id            = $j.cliSessionId
+            # 2026-11-30 v1.11: Id            = $j.cliSessionId   (vuoto se la scheda non ha cliSessionId -> errore all'avvio)
+            Id            = (Get-IdScheda $j $f)
             File          = $f.FullName
         }
     }
