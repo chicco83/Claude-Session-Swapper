@@ -1,6 +1,7 @@
 ﻿# =============================================================================
-# Sposta-SessioniClaude_v1.14_2026-12-03_1200.ps1
-# Versione: 1.14 - 2026-12-03 12:00 (Europe/Rome)
+# Sposta-SessioniClaude_v1.15_2026-12-03_1500.ps1
+# Versione: 1.15 - 2026-12-03 15:00 (Europe/Rome)
+# v1.15: solo commenti: tolti dagli esempi nomi di sessioni e un identificativo reale (repository pubblico). Nessun cambio di codice.
 # v1.14: le sessioni create in un worktree (cwd tipo C:\Windows\Temp\<progetto>\<nome-casuale>, con un nome diverso in ogni
 #        account) si raggruppano e si colorano per il progetto ORIGINALE (campo originCwd della scheda), non per la cartella
 #        temporanea: prima la stessa sessione compariva come due "progetti" diversi nei due pannelli. Solo visualizzazione;
@@ -8,8 +9,8 @@
 # (v1.13 2026-11-30 16:00: sessioni riconosciute dal nome file, schede nascoste, Copia aggiorna la scheda presente)
 # v1.13: (1) la sessione si riconosce dal NOME DEL FILE della scheda (local_<id>, uguale in tutti gli account perche' Copia e
 #        Sposta lo mantengono) e non piu' dal cliSessionId: l'app cambia il cliSessionId quando la conversazione riparte
-#        (/clear, ripresa), e la stessa sessione risultava "diversa" nei due account (es. "Consolidamento configurazioni..."
-#        nel personale = "File di configurazione unico Config_PM.xlsx" nel lavoro). Il cliSessionId resta in .Cli.
+#        (/clear, ripresa), e la stessa sessione risultava "diversa" nei due account (es. una sessione con un titolo
+#        nel personale e con un altro titolo nel lavoro). Il cliSessionId resta in .Cli.
 #        (2) l'aggiornamento alla scheda piu' recente copia anche cliSessionId, priorCliSessionIds, priorCliSessionLeftAt,
 #        cliSessionIdsLeftSinceAnswer: senza, la scheda aggiornata riaprirebbe la conversazione vecchia.
 #        (3) se l'app ha segnato la sessione come cancellata in un account (file deleted_<id> accanto alla scheda) la scheda
@@ -109,12 +110,12 @@
 #   - ogni operazione e' scritta in un registro CSV (delimitatore ';'); -Ripristina <registro> la annulla.
 #
 # Uso (PowerShell, utente corrente, senza admin):
-#   .\Sposta-SessioniClaude_v1.14_2026-12-03_1200.ps1                       # FINESTRA: due pannelli (account per lato), frecce per spostare/copiare
+#   .\Sposta-SessioniClaude_v1.15_2026-12-03_1500.ps1                       # FINESTRA: due pannelli (account per lato), frecce per spostare/copiare
 #   (oppure tasto destro sul file -> Esegui con PowerShell)
-#   .\Sposta-SessioniClaude_v1.14_2026-12-03_1200.ps1 -Da personale -A lavoro
-#   .\Sposta-SessioniClaude_v1.14_2026-12-03_1200.ps1 -Da lavoro -A personale -Modalita Copia -Riavvia
-#   .\Sposta-SessioniClaude_v1.14_2026-12-03_1200.ps1 -Da personale -A lavoro -Sessioni 0c7c0e04-bcde-4f39-acc0-bc4cf6eea68a
-#   .\Sposta-SessioniClaude_v1.14_2026-12-03_1200.ps1 -Ripristina "<cartella tool>\registri\sposta_20261026_1620.csv"
+#   .\Sposta-SessioniClaude_v1.15_2026-12-03_1500.ps1 -Da personale -A lavoro
+#   .\Sposta-SessioniClaude_v1.15_2026-12-03_1500.ps1 -Da lavoro -A personale -Modalita Copia -Riavvia
+#   .\Sposta-SessioniClaude_v1.15_2026-12-03_1500.ps1 -Da personale -A lavoro -Sessioni 00000000-0000-0000-0000-000000000000
+#   .\Sposta-SessioniClaude_v1.15_2026-12-03_1500.ps1 -Ripristina "<cartella tool>\registri\sposta_20261026_1620.csv"
 #   -Prova  : mostra cosa farebbe senza modificare nulla
 # =============================================================================
 [CmdletBinding()]
@@ -182,7 +183,8 @@ if (-not ($Da -or $A -or $Sessioni.Count -or $Ripristina -or $NoGui -or $SincArc
 # 2026-11-26 v1.11: $Version = "1.11"
 # 2026-11-30 v1.12: $Version = "1.12"
 # 2026-11-30 v1.13: $Version = "1.13"
-$Version = "1.14"
+# 2026-12-03 v1.14: $Version = "1.14"
+$Version = "1.15"
 
 # --- Configurazione (v1.3): UUID account -> etichetta, letta da sposta-config.json accanto allo script ---
 # 2026-10-26 v1.2: etichette scritte nel codice ($Etichette = @{ '<uuid>' = 'personale'; '<uuid>' = 'lavoro' }); sostituite

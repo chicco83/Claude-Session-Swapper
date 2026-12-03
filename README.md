@@ -77,7 +77,7 @@ powershell -ExecutionPolicy Bypass -File $t -Ripristina ".\registri\sposta_<data
 | "Operazione di indicizzazione non riuscita. Il valore dell'indice della matrice è null" all'avvio | versione 1.11 o precedente e una sessione la cui scheda non ha `cliSessionId` | usa la versione 1.12 o successiva |
 | "I due lati mostrano lo stesso account" / un solo account | il secondo account non è mai stato aperto nell'app su questo PC | apri l'app una volta con l'altro account, poi **Aggiorna** |
 | "non ha ancora una cartella organizzazione" | account mai aperto fino in fondo | apri l'app con quell'account |
-| gli account si chiamano `account-541e1365` | nessun nome salvato | **Rinomina account...** |
+| gli account si chiamano `account-1a2b3c4d` | nessun nome salvato | **Rinomina account...** |
 | la sessione non compare nell'altro account | formato delle schede cambiato dopo un aggiornamento dell'app | **Ripristina...** e rifai la prova con una sessione |
 | l'app non si chiude o non si riapre | nome del processo o del menu Start diverso | chiudila/riaprila a mano |
 | la finestra non si apre | errore all'avvio, la console è nascosta | lancia con `-MostraConsole` |
@@ -175,7 +175,7 @@ powershell -ExecutionPolicy Bypass -File $t -Ripristina ".\registri\sposta_<date
 | "Index operation failed; the array index evaluated to null" at startup | version 1.11 or earlier and a session whose card has no `cliSessionId` | use version 1.12 or later |
 | "I due lati mostrano lo stesso account" / only one account | the second account was never opened in the app on this PC | open the app once with the other account, then **Aggiorna** (Refresh) |
 | "non ha ancora una cartella organizzazione" (no organization folder yet) | account never fully opened | open the app with that account |
-| accounts are named `account-541e1365` | no saved name | **Rinomina account...** |
+| accounts are named `account-1a2b3c4d` | no saved name | **Rinomina account...** |
 | the session does not show up in the other account | card format changed after an app update | **Ripristina...** and retry with one session |
 | the app does not close or reopen | different process or Start menu name | close/reopen it by hand |
 | the window does not open | startup error, the console is hidden | run with `-MostraConsole` |
@@ -194,6 +194,7 @@ Limits: Windows only; sees only the accounts of the current Windows user; with s
 
 | Data | Prima | Dopo | Perché |
 |---|---|---|---|
+| 2026-12-03 | esempi con dati reali (frammento di identificativo account, titoli di sessioni); nessuna licenza | esempi neutri; licenza MIT (file `LICENSE`) | repository pubblico |
 | 2026-12-03 | sessioni create in un worktree mostrate come progetti diversi nei due account | raggruppate per progetto originale (v1.14) | la cartella temporanea ha un nome diverso per account |
 | 2026-11-30 | «scheda già presente» senza fare nulla, anche se nascosta o più vecchia | la scheda nascosta torna visibile e quella più vecchia si aggiorna (v1.13) | la sessione si riconosce dal nome del file, non da `cliSessionId` |
 | 2026-11-30 | nessuna voce per l'errore "indice della matrice è null" | aggiunta tra i problemi comuni (IT/EN) | errore all'avvio corretto nella v1.12 |
@@ -202,3 +203,7 @@ Limits: Windows only; sees only the accounts of the current Windows user; with s
 | 2026-11-26 | usando una sessione con un solo account, la scheda dell'altro restava indietro (data, titolo, turni) | pulsante **Sincronizza alla più recente** e `-SincRecenti` | tornando sull'altro account la sessione appariva non aggiornata |
 | 2026-11-26 | l'archiviazione valeva solo nell'account in cui si archiviava | pulsante **Sincronizza archiviate** e `-SincArchiviate` | una sessione conclusa restava visibile nell'altro account |
 | 2026-10-26 | solo script base | aggiunti colori per progetto, righe allineate, intestazioni "cartella", account portabili, console nascosta, tabella problemi comuni | uso su altri PC e comodità di lettura |
+
+---
+
+**Licenza / License:** MIT, vedi / see [LICENSE](LICENSE).
