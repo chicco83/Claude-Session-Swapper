@@ -194,6 +194,8 @@ Limits: Windows only; sees only the accounts of the current Windows user; with s
 
 | Data | Prima | Dopo | Perché |
 |---|---|---|---|
+| 2026-12-03 | sessioni create in un worktree mostrate come progetti diversi nei due account | raggruppate per progetto originale (v1.14) | la cartella temporanea ha un nome diverso per account |
+| 2026-11-30 | «scheda già presente» senza fare nulla, anche se nascosta o più vecchia | la scheda nascosta torna visibile e quella più vecchia si aggiorna (v1.13) | la sessione si riconosce dal nome del file, non da `cliSessionId` |
 | 2026-11-30 | nessuna voce per l'errore "indice della matrice è null" | aggiunta tra i problemi comuni (IT/EN) | errore all'avvio corretto nella v1.12 |
 | 2026-11-26 | all'avvio era selezionato **Sposta** (e `-Modalita` valeva `Sposta`) | predefinita **Copia** | chi alterna gli account vuole la sessione in entrambi |
 | 2026-11-26 | archiviazione e ultima versione si allineavano premendo due pulsanti | sincronizzazione automatica all'avvio, un solo pulsante **Sincronizza ora**, contatore delle sincronizzazioni, `-NoSincAvvio` | farla a mano non aveva senso; backup/registri con i millisecondi |

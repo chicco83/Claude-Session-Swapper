@@ -1,6 +1,23 @@
 ﻿# =============================================================================
-# Sposta-SessioniClaude_v1.12_2026-11-30_1300.ps1
-# Versione: 1.12 - 2026-11-30 13:00 (Europe/Rome)
+# Sposta-SessioniClaude_v1.14_2026-12-03_1200.ps1
+# Versione: 1.14 - 2026-12-03 12:00 (Europe/Rome)
+# v1.14: le sessioni create in un worktree (cwd tipo C:\Windows\Temp\<progetto>\<nome-casuale>, con un nome diverso in ogni
+#        account) si raggruppano e si colorano per il progetto ORIGINALE (campo originCwd della scheda), non per la cartella
+#        temporanea: prima la stessa sessione compariva come due "progetti" diversi nei due pannelli. Solo visualizzazione;
+#        la sincronizzazione usa il nome del file e non cambia.
+# (v1.13 2026-11-30 16:00: sessioni riconosciute dal nome file, schede nascoste, Copia aggiorna la scheda presente)
+# v1.13: (1) la sessione si riconosce dal NOME DEL FILE della scheda (local_<id>, uguale in tutti gli account perche' Copia e
+#        Sposta lo mantengono) e non piu' dal cliSessionId: l'app cambia il cliSessionId quando la conversazione riparte
+#        (/clear, ripresa), e la stessa sessione risultava "diversa" nei due account (es. "Consolidamento configurazioni..."
+#        nel personale = "File di configurazione unico Config_PM.xlsx" nel lavoro). Il cliSessionId resta in .Cli.
+#        (2) l'aggiornamento alla scheda piu' recente copia anche cliSessionId, priorCliSessionIds, priorCliSessionLeftAt,
+#        cliSessionIdsLeftSinceAnswer: senza, la scheda aggiornata riaprirebbe la conversazione vecchia.
+#        (3) se l'app ha segnato la sessione come cancellata in un account (file deleted_<id> accanto alla scheda) la scheda
+#        resta su disco ma l'app non la mostra: nelle liste il titolo e' preceduto da [nascosta], la sincronizzazione
+#        automatica la ignora (rispetta la cancellazione), e Copia/Sposta verso quell'account la rende di nuovo visibile
+#        spostando il segno in backup. (4) Copia/Sposta su una scheda gia' presente e piu' vecchia la aggiorna (prima: non
+#        faceva nulla). Annullabile con Ripristina (azione "Riattiva" nel registro).
+# (v1.12 2026-11-30 13:00: identificativo mai vuoto per schede senza cliSessionId)
 # v1.12: correzione dell'errore all'avvio "Operazione di indicizzazione non riuscita. Il valore dell'indice della matrice
 #        e' null" (riga 877 della v1.11). Causa: una scheda senza il campo cliSessionId (succede a sessioni appena create
 #        o riprese, l'app lo toglie e tiene solo lastAssistantCliSessionId / priorCliSessionIds): l'identificativo
@@ -92,12 +109,12 @@
 #   - ogni operazione e' scritta in un registro CSV (delimitatore ';'); -Ripristina <registro> la annulla.
 #
 # Uso (PowerShell, utente corrente, senza admin):
-#   .\Sposta-SessioniClaude_v1.12_2026-11-30_1300.ps1                       # FINESTRA: due pannelli (account per lato), frecce per spostare/copiare
+#   .\Sposta-SessioniClaude_v1.14_2026-12-03_1200.ps1                       # FINESTRA: due pannelli (account per lato), frecce per spostare/copiare
 #   (oppure tasto destro sul file -> Esegui con PowerShell)
-#   .\Sposta-SessioniClaude_v1.12_2026-11-30_1300.ps1 -Da personale -A lavoro
-#   .\Sposta-SessioniClaude_v1.12_2026-11-30_1300.ps1 -Da lavoro -A personale -Modalita Copia -Riavvia
-#   .\Sposta-SessioniClaude_v1.12_2026-11-30_1300.ps1 -Da personale -A lavoro -Sessioni 0c7c0e04-bcde-4f39-acc0-bc4cf6eea68a
-#   .\Sposta-SessioniClaude_v1.12_2026-11-30_1300.ps1 -Ripristina "<cartella tool>\registri\sposta_20261026_1620.csv"
+#   .\Sposta-SessioniClaude_v1.14_2026-12-03_1200.ps1 -Da personale -A lavoro
+#   .\Sposta-SessioniClaude_v1.14_2026-12-03_1200.ps1 -Da lavoro -A personale -Modalita Copia -Riavvia
+#   .\Sposta-SessioniClaude_v1.14_2026-12-03_1200.ps1 -Da personale -A lavoro -Sessioni 0c7c0e04-bcde-4f39-acc0-bc4cf6eea68a
+#   .\Sposta-SessioniClaude_v1.14_2026-12-03_1200.ps1 -Ripristina "<cartella tool>\registri\sposta_20261026_1620.csv"
 #   -Prova  : mostra cosa farebbe senza modificare nulla
 # =============================================================================
 [CmdletBinding()]
@@ -106,7 +123,7 @@ param(
     [string]$A = "",                                   # account di destinazione: etichetta o UUID
     # 2026-11-26 v1.10: [ValidateSet("Sposta", "Copia")][string]$Modalita = "Sposta",
     [ValidateSet("Sposta", "Copia")][string]$Modalita = "Copia",    # v1.11: predefinita Copia
-    [string[]]$Sessioni = @(),                         # cliSessionId da trattare (vuoto = scelta in finestra)
+    [string[]]$Sessioni = @(),                         # v1.13: nome scheda (local_<id>), <id> o cliSessionId (vuoto = scelta in finestra)
     [switch]$Riavvia,                                  # riapre l'app desktop alla fine
     [switch]$Prova,                                    # nessuna modifica, solo elenco delle azioni
     [string]$Ripristina = "",                          # registro CSV di un'esecuzione da annullare
@@ -163,7 +180,9 @@ if (-not ($Da -or $A -or $Sessioni.Count -or $Ripristina -or $NoGui -or $SincArc
 # 2026-11-26 v1.9: $Version = "1.9"
 # 2026-11-26 v1.10: $Version = "1.10"
 # 2026-11-26 v1.11: $Version = "1.11"
-$Version = "1.12"
+# 2026-11-30 v1.12: $Version = "1.12"
+# 2026-11-30 v1.13: $Version = "1.13"
+$Version = "1.14"
 
 # --- Configurazione (v1.3): UUID account -> etichetta, letta da sposta-config.json accanto allo script ---
 # 2026-10-26 v1.2: etichette scritte nel codice ($Etichette = @{ '<uuid>' = 'personale'; '<uuid>' = 'lavoro' }); sostituite
@@ -233,15 +252,21 @@ function Get-IdScheda($j, $f) {
 function Get-Schede($accDir) {
     foreach ($f in @(Get-ChildItem $accDir.FullName -Recurse -Filter 'local_*.json' -File)) {
         try { $j = Get-Content $f.FullName -Raw -Encoding UTF8 | ConvertFrom-Json } catch { continue }
+        $nasc = Test-Path (Join-Path $f.DirectoryName ('deleted_' + ($f.BaseName -replace '^local_', '')))   # v1.13
         $ult = $null
         if ($j.lastActivityAt) { $ult = [DateTimeOffset]::FromUnixTimeMilliseconds([int64]$j.lastActivityAt).LocalDateTime }
         [pscustomobject]@{
-            Titolo        = $j.title
+            # 2026-11-30 v1.12: Titolo        = $j.title
+            Titolo        = $(if ($nasc) { "[nascosta] $($j.title)" } else { $j.title })
             UltimaAttivita = $ult
-            Cartella      = $j.cwd
+            # 2026-12-03 v1.13: Cartella      = $j.cwd
+            Cartella      = $(if ($j.originCwd) { $j.originCwd } else { $j.cwd })   # v1.14: progetto originale (worktree -> cartella vera)
             Archiviata    = [bool]$j.isArchived
             # 2026-11-30 v1.11: Id            = $j.cliSessionId   (vuoto se la scheda non ha cliSessionId -> errore all'avvio)
-            Id            = (Get-IdScheda $j $f)
+            # 2026-11-30 v1.12: Id            = (Get-IdScheda $j $f)   (cambia quando l'app riparte con una conversazione nuova)
+            Id            = $f.BaseName                     # v1.13: local_<id>, uguale in tutti gli account
+            Cli           = (Get-IdScheda $j $f)            # v1.13: conversazione (transcript) attuale
+            Nascosta      = $nasc                           # v1.13: l'app la considera cancellata in questo account
             File          = $f.FullName
         }
     }
@@ -281,6 +306,35 @@ function Start-App {
     else { Write-Log "App desktop non trovata nel menu Start: riaprirla a mano." }
 }
 
+# --- v1.13: scheda gia' presente nell'account di destinazione ---------------------------------------------------
+# Stesso nome file = stessa sessione dell'app. Se nella destinazione e' piu' vecchia la si aggiorna (campi di avanzamento,
+# vedi $CampiAvanzamento); se l'app l'ha segnata come cancellata (deleted_<id>) il segno va in backup e torna visibile.
+# Restituisce Fatto/Testo/Scheda/Backup; la scheda com'era resta nel backup (Ripristina: azione "Riattiva").
+function Update-SchedaEsistente($s, $accA, [string]$stamp) {
+    $nome = [IO.Path]::GetFileName($s.File)
+    $es = @(Get-ChildItem $accA.FullName -Recurse -Filter $nome -File)[0]
+    $uuid = $es.BaseName -replace '^local_', ''
+    $tomba = Join-Path $es.DirectoryName "deleted_$uuid"
+    $nascosta = Test-Path $tomba
+    $jd = Get-Content $es.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+    $js = Get-Content $s.File -Raw -Encoding UTF8 | ConvertFrom-Json
+    $td = [int64]0; if ($jd.lastActivityAt) { $td = [int64]$jd.lastActivityAt }
+    $ts = [int64]0; if ($js.lastActivityAt) { $ts = [int64]$js.lastActivityAt }
+    $piuNuova = $ts -gt $td
+    if (-not $nascosta -and -not $piuNuova) {
+        return [pscustomobject]@{ Fatto = $false; Testo = "scheda gia' presente nella destinazione e non piu' vecchia: non riscritta"; Scheda = $es.FullName; Backup = '' }
+    }
+    $bk = Join-Path $backup ("$stamp" + $es.FullName.Substring($radice.Length).TrimStart('\'))
+    New-Item -ItemType Directory -Force (Split-Path $bk -Parent) | Out-Null
+    Copy-Item $es.FullName $bk                                                   # la scheda com'era
+    if ($piuNuova) { Update-SchedaDa $s.File $es.FullName }
+    if ($nascosta) { Move-Item $tomba (Join-Path (Split-Path $bk -Parent) "deleted_$uuid") }   # il segno va in backup, mai cancellato
+    $t = @()
+    if ($piuNuova) { $t += "aggiornata alla versione piu' recente" }
+    if ($nascosta) { $t += "resa di nuovo visibile (l'app la segnava come cancellata)" }
+    return [pscustomobject]@{ Fatto = $true; Testo = "scheda gia' presente: " + ($t -join ' e '); Scheda = $es.FullName; Backup = $bk }
+}
+
 # --- Scrittura della scheda nell'account di destinazione ----------------------------------------------------
 function Write-Scheda([string]$sorgente, [string]$dest) {
     $j = Get-Content $sorgente -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -315,6 +369,11 @@ function Invoke-Ripristino([string]$registro, [bool]$prova, [bool]$riavvia) {
         if (($r.Azione -eq 'Archivia' -or $r.Azione -eq 'Aggiorna') -and $r.Backup -and (Test-Path $r.Backup)) {
             Copy-Item $r.Backup $r.Origine -Force                                                      # v1.8: scheda com'era prima dell'archiviazione
         }
+        if ($r.Azione -eq 'Riattiva' -and $r.Backup -and (Test-Path $r.Backup)) {                  # v1.13
+            Copy-Item $r.Backup $r.Origine -Force                                                      # scheda com'era
+            $tb = Join-Path (Split-Path $r.Backup -Parent) ('deleted_' + ([IO.Path]::GetFileNameWithoutExtension($r.Origine) -replace '^local_', ''))
+            if (Test-Path $tb) { Copy-Item $tb (Split-Path $r.Origine -Parent) -Force }                # segno di cancellazione dell'app
+        }
         if ($r.Azione -eq 'Sposta' -and $r.Backup -and (Test-Path $r.Backup) -and -not (Test-Path $r.Origine)) {
             Move-Item $r.Backup $r.Origine                                                             # rimette la scheda originale
         }
@@ -335,8 +394,9 @@ function Invoke-Operazione($accDa, $accA, $scelte, [string]$modalita, [bool]$pro
         $esiste = @(Get-ChildItem $accA.FullName -Recurse -Filter $nome).Count -gt 0
         $bk = Join-Path $backup ("$stamp\" + $s.File.Substring($radice.Length).TrimStart('\'))
         if ($prova) { Write-Log "[prova] $modalita '$($s.Titolo)'$(if ($esiste) { ' (gia'' presente nella destinazione)' })"; continue }
-        $creata = ""
+        $creata = ""; $agg = $null
         if (-not $esiste) { Write-Scheda $s.File $dest; $creata = $dest }
+        else { $agg = Update-SchedaEsistente $s $accA $stamp }                    # v1.13 (prima: nessuna azione)
         $bkFatto = ""
         if ($modalita -eq 'Sposta') {
             New-Item -ItemType Directory -Force (Split-Path $bk -Parent) | Out-Null
@@ -346,7 +406,13 @@ function Invoke-Operazione($accDa, $accA, $scelte, [string]$modalita, [bool]$pro
         $log += [pscustomobject]@{ Data = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'); Azione = $modalita; Titolo = $s.Titolo; Id = $s.Id
                                    Da = (Get-NomeAccount $accDa.Name); A = (Get-NomeAccount $accA.Name)
                                    Origine = $s.File; Destinazione = $creata; Backup = $bkFatto }
-        Write-Log "$modalita fatto: $($s.Titolo)$(if ($esiste) { ' (scheda gia'' presente nella destinazione, non riscritta)' })"
+        if ($agg -and $agg.Fatto) {                                               # v1.13: annullabile con Ripristina
+            $log += [pscustomobject]@{ Data = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'); Azione = 'Riattiva'; Titolo = $s.Titolo; Id = $s.Id
+                                       Da = (Get-NomeAccount $accDa.Name); A = (Get-NomeAccount $accA.Name)
+                                       Origine = $agg.Scheda; Destinazione = ''; Backup = $agg.Backup }
+        }
+        # 2026-11-30 v1.12: Write-Log "$modalita fatto: $($s.Titolo)$(if ($esiste) { ' (scheda gia'' presente nella destinazione, non riscritta)' })"
+        Write-Log "$modalita fatto: $($s.Titolo)$(if ($agg) { " ($($agg.Testo))" })"
     }
     if ($log.Count) {
         New-Item -ItemType Directory -Force $Registri | Out-Null
@@ -361,8 +427,8 @@ function Invoke-Operazione($accDa, $accA, $scelte, [string]$modalita, [bool]$pro
 # --- v1.8: sincronizzazione dell'archiviazione ---------------------------------------------------------------
 # Elenco delle schede da archiviare: sessioni presenti in entrambi gli account, archiviate in uno solo (nell'altro: schede attive)
 function Get-DaArchiviare($accA, $accB) {
-    $ma = @{}; foreach ($x in @(Get-Schede $accA)) { if (-not $ma.ContainsKey($x.Id)) { $ma[$x.Id] = @() }; $ma[$x.Id] += $x }
-    $mb = @{}; foreach ($x in @(Get-Schede $accB)) { if (-not $mb.ContainsKey($x.Id)) { $mb[$x.Id] = @() }; $mb[$x.Id] += $x }
+    $ma = @{}; foreach ($x in @(Get-Schede $accA | Where-Object { -not $_.Nascosta })) { if (-not $ma.ContainsKey($x.Id)) { $ma[$x.Id] = @() }; $ma[$x.Id] += $x }
+    $mb = @{}; foreach ($x in @(Get-Schede $accB | Where-Object { -not $_.Nascosta })) { if (-not $mb.ContainsKey($x.Id)) { $mb[$x.Id] = @() }; $mb[$x.Id] += $x }
     $out = @()
     foreach ($id in $ma.Keys) {
         if (-not $mb.ContainsKey($id)) { continue }
@@ -421,10 +487,12 @@ function Invoke-SincArchiviate($accA, $accB, [bool]$prova) {
 # (lo gestisce Sincronizza archiviate).
 $CampiAvanzamento = @('title', 'titleSource', 'titleTurn', 'previousTitles', 'lastActivityAt', 'completedTurns',
                       'postTurnSummary', 'postTurnSummaryFor', 'lastAssistantUuid', 'lastAssistantCliSessionId',
-                      'lastTurnEdgeAt', 'latestUserFrameAt', 'lastTurnReport', 'turnWrapUp', 'model', 'effort', 'permissionMode')
+                      'lastTurnEdgeAt', 'latestUserFrameAt', 'lastTurnReport', 'turnWrapUp', 'model', 'effort', 'permissionMode',
+                      # v1.13: conversazione attuale (senza, la scheda aggiornata riaprirebbe il transcript vecchio)
+                      'cliSessionId', 'priorCliSessionIds', 'priorCliSessionLeftAt', 'cliSessionIdsLeftSinceAnswer')
 function Get-DaAggiornare($accA, $accB) {
-    $ma = @{}; foreach ($x in @(Get-Schede $accA)) { if (-not $ma.ContainsKey($x.Id)) { $ma[$x.Id] = @() }; $ma[$x.Id] += $x }
-    $mb = @{}; foreach ($x in @(Get-Schede $accB)) { if (-not $mb.ContainsKey($x.Id)) { $mb[$x.Id] = @() }; $mb[$x.Id] += $x }
+    $ma = @{}; foreach ($x in @(Get-Schede $accA | Where-Object { -not $_.Nascosta })) { if (-not $ma.ContainsKey($x.Id)) { $ma[$x.Id] = @() }; $ma[$x.Id] += $x }
+    $mb = @{}; foreach ($x in @(Get-Schede $accB | Where-Object { -not $_.Nascosta })) { if (-not $mb.ContainsKey($x.Id)) { $mb[$x.Id] = @() }; $mb[$x.Id] += $x }
     $out = @()
     foreach ($id in $ma.Keys) {
         if (-not $mb.ContainsKey($id)) { continue }
@@ -571,7 +639,7 @@ if ($daRigaDiComando) {
         return
     }
     $schede = @(Get-Schede $accDa | Sort-Object UltimaAttivita -Descending)
-    if ($Sessioni.Count) { $scelte = @($schede | Where-Object { $Sessioni -contains $_.Id }) }
+    if ($Sessioni.Count) { $scelte = @($schede | Where-Object { $Sessioni -contains $_.Id -or $Sessioni -contains $_.Cli -or $Sessioni -contains ($_.Id -replace '^local_', '') }) }
     else { $scelte = @($schede | Out-GridView -Title "Sessioni da $($Modalita.ToLower()) (Ctrl/Maiusc per sceglierne piu' di una)" -PassThru) }
     if ($scelte.Count -eq 0) { Write-Log "Nessuna sessione scelta."; return }
     $chiusa = $false

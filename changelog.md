@@ -1,6 +1,18 @@
 # Changelog — Sposta-SessioniClaude
 
-**Versione corrente:** 1.12 — 2026-11-30 13:00 (Europe/Rome)
+**Versione corrente:** 1.14 — 2026-12-03 12:00 (Europe/Rome)
+
+## v1.14 — 2026-12-03 12:00
+- **v1.14 — worktree raggruppati per progetto originale.** Prima: `Cartella = cwd`, e le sessioni create in un worktree (`C:\Windows\Temp\<progetto>\<nome-casuale>`, nome diverso in ogni account) comparivano come due progetti diversi, con colori diversi, nei due pannelli. Ora: `Cartella = originCwd` se presente, altrimenti `cwd`. Solo visualizzazione; la sincronizzazione usa il nome del file e non cambia.
+- **Verificato (2026-12-03), su copie delle schede e con `Close-App`/`Start-App` neutralizzate:** parser 0 errori; scheda nascosta resa visibile da Copia e rimessa com'era da Ripristino (hash uguale); scheda più vecchia aggiornata da Copia e ripristinata (hash uguale); le due sessioni "Report PM-BI" ora hanno la stessa cartella. **Non provato:** apertura della finestra v1.14 e sincronizzazione automatica su schede vere.
+- **Incidente di prova (2026-12-03):** il primo giro di prova ha chiamato `Invoke-Ripristino` senza neutralizzare `Close-App`, e ha chiuso e riaperto l'app Claude vera (13 processi), interrompendo la sessione di lavoro. Le prove sulle copie ora neutralizzano sempre `Close-App` e `Start-App`.
+- **Rollback:** copiare in questa cartella `storico/Sposta-SessioniClaude_v1.12_2026-11-30_1300.ps1` (v1.12: identificativo da `cliSessionId`, senza i punti precedenti).
+
+## v1.13 — 2026-11-30 16:00
+- **v1.13 — la sessione si riconosce dal nome del file.** Prima: `Id = cliSessionId`. Ora: `Id` = nome del file della scheda (`local_<id>`, uguale in tutti gli account perché Copia e Sposta lo mantengono); il `cliSessionId` resta in `.Cli`. Perché: l'app cambia il `cliSessionId` quando la conversazione riparte, e la stessa sessione risultava diversa nei due account ("Consolidamento configurazioni e mapping clienti" nel personale = "File di configurazione unico Config_PM.xlsx" nel lavoro): Copia diceva «già presente» e non faceva nulla.
+- **v1.13 — l'aggiornamento alla scheda più recente copia anche** `cliSessionId`, `priorCliSessionIds`, `priorCliSessionLeftAt`, `cliSessionIdsLeftSinceAnswer`: senza, la scheda aggiornata riaprirebbe la conversazione vecchia.
+- **v1.13 — schede nascoste.** L'app segna una sessione cancellata con un file `deleted_<id>` accanto alla scheda: la scheda resta su disco ma l'app non la mostra. Nel personale ce n'erano 9 (cancellate il 3/11). Ora: titolo preceduto da `[nascosta]`; la sincronizzazione automatica le ignora (rispetta la cancellazione); Copia/Sposta verso quell'account la rende di nuovo visibile spostando il segno in backup.
+- **v1.13 — Copia/Sposta su una scheda già presente e più vecchia la aggiorna** (prima: non faceva nulla). Annullabile con Ripristina (azione `Riattiva` nel registro). `-Sessioni` accetta nome scheda, `<id>` o `cliSessionId`.
 
 ## v1.12 — 2026-11-30 13:00
 - **Correzione: errore all'avvio** "Operazione di indicizzazione non riuscita. Il valore dell'indice della matrice è null" (riga 877). Causa: una scheda senza il campo `cliSessionId`: l'app lo toglie a sessioni appena create o riprese e tiene solo `lastAssistantCliSessionId` / `priorCliSessionIds` (trovata sul PC di casa: una sessione del 28/11 dell'account con 57 schede). Lo script usava `cliSessionId` come identificativo della sessione: risultava vuoto e la tabella degli identificativi non accetta chiavi vuote, quindi la finestra si fermava all'apertura.
